@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Weight — Kinetic Silence</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="KS">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400;700;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script>
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "secondary-fixed": "#c6c6c7",
+        "on-secondary": "#ffffff",
+        "primary-fixed": "#5e5e5e",
+        "surface-tint": "#5e5e5e",
+        "surface-variant": "#e2e2e2",
+        "surface-container-high": "#e8e8e8",
+        "on-primary-container": "#ffffff",
+        "surface-container-highest": "#e2e2e2",
+        "outline-variant": "#c6c6c6",
+        "outline": "#777777",
+        "background": "#000000",
+        "on-primary": "#e2e2e2",
+        "inverse-primary": "#c6c6c6",
+        "surface-container-lowest": "#ffffff",
+        "on-primary-fixed": "#ffffff",
+        "error": "#ba1a1a",
+        "on-surface": "#ffffff",
+        "primary-fixed-dim": "#474747",
+        "surface-container-low": "#111111",
+        "on-tertiary": "#e2e2e2",
+        "primary": "#ffffff",
+        "surface-container": "#1a1a1a",
+        "on-surface-variant": "#e2e2e2",
+        "inverse-on-surface": "#f0f1f1",
+        "tertiary-container": "#747474",
+        "on-background": "#ffffff",
+        "secondary": "#5d5f5f",
+        "error-container": "#ffdad6",
+        "secondary-container": "#d4d4d4",
+        "inverse-surface": "#2f3131",
+        "primary-container": "#3b3b3b",
+        "surface": "#000000",
+        "surface-bright": "#1a1a1a",
+        "tertiary": "#3b3b3b",
+        "on-error": "#ffffff"
+      },
+      borderRadius: {
+        "DEFAULT": "1rem",
+        "lg": "2rem",
+        "xl": "3rem",
+        "full": "9999px"
+      },
+      fontFamily: {
+        "headline": ["Inter"],
+        "body": ["Inter"],
+        "label": ["Inter"]
+      }
+    }
+  }
+}
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    background-color: #000000;
+    color: #ffffff;
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 200, 'GRAD' 0, 'opsz' 24;
+    user-select: none;
+  }
+  .ghost-pill {
+    border: 2px solid #ffffff;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    background: transparent;
+    cursor: pointer;
+    color: white;
+  }
+  .ghost-pill:active { transform: scale(0.95); }
+  .ghost-pill:hover .pill-label { letter-spacing: 0.25em; }
+  .pill-label { transition: letter-spacing 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+
+  /* Views */
+  .view { display: none; min-height: 100dvh; flex-direction: column; }
+  .view.active { display: flex; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Sheet overlay */
+  .sheet-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 100;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .sheet-overlay.open { display: block; }
+
+  .bottom-sheet {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: #0d0d0d;
+    border: 1px solid #1f1f1f;
+    border-radius: 2rem 2rem 0 0;
+    z-index: 101;
+    transform: translateY(100%);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    max-height: 82vh;
+    overflow-y: auto;
+  }
+  .bottom-sheet.open { transform: translateY(0); }
+
+  /* Inputs */
+  input[type="number"],
+  input[type="text"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* Scrollbar hide */
+  ::-webkit-scrollbar { width: 0; height: 0; }
+
+  /* Set row */
+  .set-row { border-bottom: 1px solid #1a1a1a; }
+  .set-row:last-child { border-bottom: none; }
+
+  /* Workout detail */
+  .workout-details { display: none; }
+  .workout-details.expanded { display: block; }
+
+  /* Nav icon fill states */
+  .nav-active .material-symbols-outlined {
+    font-variation-settings: 'FILL' 1, 'wght' 200, 'GRAD' 0, 'opsz' 24;
+  }
+
+  /* Filter pill active */
+  .filter-active {
+    border: 2px solid #ffffff !important;
+    color: #ffffff !important;
+  }
+  .filter-inactive {
+    border: 1px solid #333333;
+    color: #555555;
+  }
+
+  /* Session table rows */
+  .ex-table tbody tr { border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .ex-table tbody tr:last-child { border-bottom: none; }
+
+  /* Reps input — override Tailwind forms plugin */
+  .reps-input,
+  input[type="number"].reps-input {
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    color: white !important;
+    font-size: 14px;
+    font-weight: 300;
+    width: 48px;
+    font-family: 'Inter', sans-serif;
+    padding: 0 !important;
+  }
+
+  /* Weight pill button */
+  .weight-pill {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 56px; padding: 6px 16px; border-radius: 9999px;
+    background: #1f1f1f; color: white; border: none;
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .weight-pill:hover { background: #2a2a2a; }
+  .weight-pill:active { transform: scale(0.9); }
+  .weight-pill.has-weight { background: #2d2d2d; }
+
+  /* Plate circle */
+  .plate-circle {
+    width: 60px; height: 60px; border-radius: 50%;
+    border: 2px solid;
+    font-size: 13px; font-weight: 700;
+    cursor: pointer; background: transparent;
+    transition: background 0.2s cubic-bezier(0.4,0,0.2,1),
+                color 0.2s cubic-bezier(0.4,0,0.2,1),
+                transform 0.15s ease;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .plate-circle:active { transform: scale(0.9); }
+  .plate-circle.filled { color: white !important; }
+
+  /* Plate counter */
+  .plate-counter {
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px; height: 28px; margin-top: 4px;
+  }
+  .plate-counter-btn {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: #1a1a1a; border: 1px solid #333;
+    color: #aaa; font-size: 16px; line-height: 1;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .plate-counter-btn:hover { border-color: #666; color: white; }
+  .plate-counter-num {
+    font-size: 13px; font-weight: 700; min-width: 20px; text-align: center;
+  }
+</style>
+</head>
+<body class="bg-black text-white selection:bg-white selection:text-black">
+
+<!-- ═══════════════════════════════════════════════
+     HOME VIEW
+════════════════════════════════════════════════ -->
+<div id="view-home" class="view">
+  <header class="fixed top-0 w-full z-50 flex items-center justify-end px-6 h-16 bg-black">
+    <button onclick="showView('profile')"
+            class="w-8 h-8 rounded-full bg-white flex items-center justify-center hover:opacity-80 transition-opacity cursor-pointer border-none">
+      <span id="home-avatar-initial" class="text-black text-xs font-bold leading-none">A</span>
+    </button>
+  </header>
+
+  <main class="flex-grow flex flex-col items-center justify-center px-6 py-24 relative overflow-hidden">
+    <!-- Huge background number -->
+    <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.03] select-none">
+      <span id="home-bg-number" class="font-black tracking-tighter"
+            style="font-size: clamp(6rem, 28vw, 22rem); line-height: 1;">JD</span>
+    </div>
+
+    <!-- Pill buttons -->
+    <div class="relative z-10 flex flex-col items-center gap-12 w-full max-w-md">
+      <button onclick="startSession('PUSH')" class="ghost-pill w-full py-8 flex items-center justify-center rounded-full">
+        <span class="pill-label text-3xl font-bold tracking-[0.2em]">PUSH</span>
+      </button>
+      <button onclick="startSession('PULL')" class="ghost-pill w-full py-8 flex items-center justify-center rounded-full">
+        <span class="pill-label text-3xl font-bold tracking-[0.2em]">PULL</span>
+      </button>
+      <button onclick="startSession('LEGS')" class="ghost-pill w-full py-8 flex items-center justify-center rounded-full">
+        <span class="pill-label text-3xl font-bold tracking-[0.2em]">LEGS</span>
+      </button>
+    </div>
+
+    <!-- Split meta -->
+    <div class="mt-24 text-center relative z-10">
+      <p id="home-split-label" class="uppercase tracking-[0.3em] font-light text-neutral-500 text-xs">
+        Current Split: Hypertrophy
+      </p>
+    </div>
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SESSION VIEW
+════════════════════════════════════════════════ -->
+<div id="view-session" class="view">
+  <!-- Header -->
+  <header class="fixed top-0 w-full z-50 flex items-center justify-between px-6 h-16 bg-black">
+    <div class="flex items-center gap-4">
+      <button onclick="exitSession()"
+              class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-white/5 transition-colors cursor-pointer bg-transparent border-none text-neutral-400 hover:text-white">
+        <span class="material-symbols-outlined">arrow_back</span>
+      </button>
+      <h1 id="session-type-label" class="text-sm font-light uppercase tracking-widest text-neutral-100">Push Day</h1>
+    </div>
+    <div class="flex items-center gap-5">
+      <span class="material-symbols-outlined text-neutral-400 cursor-pointer hover:text-white transition-colors"
+            style="font-size:22px;">analytics</span>
+      <div id="session-avatar"
+           class="w-8 h-8 rounded-full bg-white flex items-center justify-center overflow-hidden">
+        <span id="session-avatar-initial" class="text-black text-xs font-bold leading-none">A</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Scrollable content -->
+  <div class="flex-grow overflow-y-auto pt-20 pb-40 px-6 max-w-2xl mx-auto w-full">
+    <p id="session-date-label" class="text-neutral-600 text-[10px] uppercase tracking-[0.3em] mb-10"></p>
+
+    <!-- Exercise sections rendered here -->
+    <div id="exercise-list" class="space-y-12"></div>
+
+    <!-- Actions -->
+    <div class="pt-12 flex flex-col items-center gap-8">
+      <button onclick="openExerciseSheet()"
+              class="flex items-center gap-2 text-neutral-500 hover:text-white transition-colors duration-300 bg-transparent border-none cursor-pointer uppercase tracking-[0.2em] text-xs font-light">
+        <span class="material-symbols-outlined" style="font-size:18px;">add</span>
+        Add Exercise
+      </button>
+      <button onclick="finishWorkout()"
+              class="w-full max-w-xs py-5 rounded-full bg-white text-black font-medium text-sm tracking-[0.3em] uppercase transition-all duration-300 hover:opacity-90 active:scale-95 cursor-pointer border-none shadow-[0_0_40px_rgba(255,255,255,0.1)]">
+        DONE
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     WORKOUTS HISTORY VIEW
+════════════════════════════════════════════════ -->
+<div id="view-workouts" class="view">
+  <header class="fixed top-0 w-full z-50 px-6 h-16 bg-black flex items-center">
+    <h1 class="text-lg font-bold tracking-[0.2em]">WORKOUTS</h1>
+  </header>
+
+  <div class="flex-grow overflow-y-auto pt-16 pb-28">
+    <!-- Calendar strip -->
+    <div class="px-4 pt-4 pb-2">
+      <div id="calendar-strip" class="flex items-center gap-1 justify-between"></div>
+    </div>
+
+    <!-- Filter pills -->
+    <div class="px-4 py-3 flex gap-2 overflow-x-auto" style="scrollbar-width:none;">
+      <button onclick="setFilter('ALL')"      id="filter-ALL"      class="filter-pill filter-active   px-5 py-2 rounded-full text-xs font-bold tracking-[0.2em] bg-transparent cursor-pointer whitespace-nowrap">ALL</button>
+      <button onclick="setFilter('PUSH')"     id="filter-PUSH"     class="filter-pill filter-inactive px-5 py-2 rounded-full text-xs font-bold tracking-[0.2em] bg-transparent cursor-pointer whitespace-nowrap">PUSH</button>
+      <button onclick="setFilter('PULL')"     id="filter-PULL"     class="filter-pill filter-inactive px-5 py-2 rounded-full text-xs font-bold tracking-[0.2em] bg-transparent cursor-pointer whitespace-nowrap">PULL</button>
+      <button onclick="setFilter('LEGS')"     id="filter-LEGS"     class="filter-pill filter-inactive px-5 py-2 rounded-full text-xs font-bold tracking-[0.2em] bg-transparent cursor-pointer whitespace-nowrap">LEGS</button>
+    </div>
+
+    <div id="workout-history-list" class="px-4 flex flex-col gap-3 pb-4"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     PROFILE VIEW
+════════════════════════════════════════════════ -->
+<div id="view-profile" class="view">
+  <header class="fixed top-0 w-full z-50 px-6 h-16 bg-black flex items-center">
+    <h1 class="text-lg font-bold tracking-[0.2em]">PROFILE</h1>
+  </header>
+
+  <div class="flex-grow overflow-y-auto pt-20 pb-28 px-6">
+    <!-- Avatar + Name -->
+    <div class="flex flex-col items-center mb-10">
+      <div class="w-24 h-24 rounded-full bg-white flex items-center justify-center mb-4 shadow-[0_0_40px_rgba(255,255,255,0.08)]">
+        <span id="profile-initial" class="text-black text-4xl font-bold leading-none">A</span>
+      </div>
+      <div class="flex items-center gap-2 cursor-pointer" onclick="editName()">
+        <h2 id="profile-name-display" class="text-2xl font-bold tracking-widest">ATHLETE</h2>
+        <span class="material-symbols-outlined text-neutral-600" style="font-size:16px;">edit</span>
+      </div>
+      <input id="profile-name-input" type="text"
+             class="hidden text-2xl font-bold tracking-widest text-center bg-transparent border-b border-white outline-none text-white mt-1 w-56"
+             onblur="saveName()" onkeydown="if(event.key==='Enter') this.blur()"/>
+    </div>
+
+    <!-- Stats grid -->
+    <div class="grid grid-cols-2 gap-3 mb-8">
+      <div class="bg-[#111] rounded-[1rem] p-5">
+        <p class="text-neutral-600 text-[9px] uppercase tracking-[0.3em] mb-2">Total</p>
+        <p id="stat-total" class="text-4xl font-black">0</p>
+        <p class="text-neutral-600 text-[9px] mt-1">workouts</p>
+      </div>
+      <div class="bg-[#111] rounded-[1rem] p-5">
+        <p class="text-neutral-600 text-[9px] uppercase tracking-[0.3em] mb-2">Streak</p>
+        <p id="stat-streak" class="text-4xl font-black">0</p>
+        <p class="text-neutral-600 text-[9px] mt-1">days</p>
+      </div>
+      <div class="bg-[#111] rounded-[1rem] p-5">
+        <p class="text-neutral-600 text-[9px] uppercase tracking-[0.3em] mb-2">This Week</p>
+        <p id="stat-week" class="text-4xl font-black">0</p>
+        <p class="text-neutral-600 text-[9px] mt-1">sessions</p>
+      </div>
+      <div class="bg-[#111] rounded-[1rem] p-5 overflow-hidden">
+        <p class="text-neutral-600 text-[9px] uppercase tracking-[0.3em] mb-2">Best Lift</p>
+        <p id="stat-best-weight" class="text-4xl font-black">—</p>
+        <p id="stat-best-exercise" class="text-neutral-600 text-[9px] mt-1 truncate">no data</p>
+      </div>
+    </div>
+
+    <!-- Current Split -->
+    <div class="mb-8">
+      <p class="text-neutral-600 text-[9px] uppercase tracking-[0.3em] mb-3">Current Split</p>
+      <div class="bg-[#111] rounded-[1rem] p-5 flex items-center justify-between">
+        <p id="profile-split" class="font-bold tracking-wider text-sm">Hypertrophy</p>
+        <button onclick="openSplitSheet()"
+                class="flex items-center gap-1 text-neutral-500 hover:text-white transition-colors cursor-pointer bg-transparent border-none text-xs tracking-widest">
+          <span class="material-symbols-outlined" style="font-size:15px;">edit</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Personal Records -->
+    <div class="mb-10">
+      <p class="text-neutral-600 text-[9px] uppercase tracking-[0.3em] mb-3">Personal Records</p>
+      <div id="pr-list" class="flex flex-col"></div>
+    </div>
+
+    <!-- Reset -->
+    <button onclick="resetData()"
+            class="w-full py-4 rounded-full border border-[#3a1010] text-[#7a2020] text-[10px] font-bold tracking-[0.2em] bg-transparent hover:border-red-700 hover:text-red-500 transition-all cursor-pointer">
+      RESET ALL DATA
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     BOTTOM NAV
+════════════════════════════════════════════════ -->
+<nav id="bottom-nav"
+     class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-8 pb-8 pt-4
+            bg-black/80 backdrop-blur-xl rounded-t-[2rem] shadow-[0_-1px_0_0_#1a1a1a]">
+  <button onclick="showView('home')" id="nav-home"
+          class="nav-btn nav-active flex flex-col items-center gap-1 text-white transition-all duration-300 bg-transparent border-none cursor-pointer">
+    <span class="material-symbols-outlined">home</span>
+    <span class="uppercase tracking-widest text-[9px]">Home</span>
+  </button>
+  <button onclick="showView('workouts')" id="nav-workouts"
+          class="nav-btn flex flex-col items-center gap-1 text-neutral-600 hover:text-white transition-all duration-300 bg-transparent border-none cursor-pointer">
+    <span class="material-symbols-outlined">fitness_center</span>
+    <span class="uppercase tracking-widest text-[9px]">Workouts</span>
+  </button>
+  <button onclick="showView('profile')" id="nav-profile"
+          class="nav-btn flex flex-col items-center gap-1 text-neutral-600 hover:text-white transition-all duration-300 bg-transparent border-none cursor-pointer">
+    <span class="material-symbols-outlined">person</span>
+    <span class="uppercase tracking-widest text-[9px]">Profile</span>
+  </button>
+</nav>
+
+<!-- ═══════════════════════════════════════════════
+     EXERCISE PICKER SHEET
+════════════════════════════════════════════════ -->
+<div id="exercise-overlay" class="sheet-overlay" onclick="closeExerciseSheet()"></div>
+<div id="exercise-sheet" class="bottom-sheet">
+  <div class="p-5">
+    <div class="w-10 h-1 bg-neutral-800 rounded-full mx-auto mb-5"></div>
+
+    <!-- Search -->
+    <div class="flex items-center gap-3 bg-[#161616] border border-[#222] rounded-full px-4 py-3 mb-4">
+      <span class="material-symbols-outlined text-neutral-600" style="font-size:18px;">search</span>
+      <input id="exercise-search" type="text" placeholder="Search exercises…"
+             class="bg-transparent border-none outline-none text-white text-sm w-full placeholder-neutral-700"
+             oninput="filterExercises()"/>
+    </div>
+
+    <div id="exercise-picker-list" class="flex flex-col gap-0.5 pb-10 overflow-y-auto"
+         style="max-height:55vh;"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SPLIT PICKER SHEET
+════════════════════════════════════════════════ -->
+<div id="split-overlay" class="sheet-overlay" onclick="closeSplitSheet()"></div>
+<div id="split-sheet" class="bottom-sheet">
+  <div class="p-5 pb-10">
+    <div class="w-10 h-1 bg-neutral-800 rounded-full mx-auto mb-5"></div>
+    <p class="text-neutral-600 text-[9px] uppercase tracking-[0.3em] mb-4 px-1">Select Split</p>
+    <div class="flex flex-col gap-2">
+      <button onclick="setSplit('Hypertrophy')" class="split-opt w-full text-left px-5 py-4 rounded-[1rem] bg-[#161616] border border-[#222] text-sm font-bold tracking-wider hover:bg-[#1f1f1f] hover:border-white/20 transition-all cursor-pointer text-white">Hypertrophy</button>
+      <button onclick="setSplit('Strength')"    class="split-opt w-full text-left px-5 py-4 rounded-[1rem] bg-[#161616] border border-[#222] text-sm font-bold tracking-wider hover:bg-[#1f1f1f] hover:border-white/20 transition-all cursor-pointer text-white">Strength</button>
+      <button onclick="setSplit('Endurance')"   class="split-opt w-full text-left px-5 py-4 rounded-[1rem] bg-[#161616] border border-[#222] text-sm font-bold tracking-wider hover:bg-[#1f1f1f] hover:border-white/20 transition-all cursor-pointer text-white">Endurance</button>
+      <button onclick="setSplit('Power')"       class="split-opt w-full text-left px-5 py-4 rounded-[1rem] bg-[#161616] border border-[#222] text-sm font-bold tracking-wider hover:bg-[#1f1f1f] hover:border-white/20 transition-all cursor-pointer text-white">Power</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     PLATE SELECTOR MODAL
+════════════════════════════════════════════════ -->
+<div id="plate-overlay" class="sheet-overlay" onclick="closePlateSelector()"></div>
+<div id="plate-modal" class="bottom-sheet" style="max-height:92vh; border-radius:2rem 2rem 0 0;">
+  <div class="p-6 flex flex-col items-center pb-10">
+    <!-- Handle -->
+    <div class="w-10 h-1 bg-neutral-800 rounded-full mb-5"></div>
+
+    <!-- Context label -->
+    <p id="plate-context-label"
+       class="text-neutral-600 mb-8"
+       style="font-size:10px;letter-spacing:0.3em;text-transform:uppercase;">
+      Bench Press · Set 1
+    </p>
+
+    <!-- Plate grid (rendered by JS) -->
+    <div id="plate-grid" class="flex gap-4 justify-center flex-wrap mb-10"></div>
+
+    <!-- Total weight display -->
+    <div class="text-center mb-8">
+      <p= id="plate-total"
+         class="font-black text-white leading-none"
+         style="font-size:5.5rem; transition: all 0.15s ease;">0</p>
+      <p class="text-neutral-600 mt-2" style="font-size:10px;letter-spacing:0.35em;text-transform:uppercase;">lbs</p>
+    </div>
+
+    <!-- Bar weight toggle -->
+    <label class="flex items-center gap-4 mb-8 cursor-pointer select-none" onclick="toggleBar()">
+      <div id="bar-toggle-track"
+           style="width:44px;height:24px;border-radius:12px;border:2px solid #555;background:transparent;
+                  position:relative;transition:all 0.25s cubic-bezier(0.4,0,0.2,1);cursor:pointer;">
+        <div id="bar-toggle-thumb"
+             style="width:16px;height:16px;border-radius:50%;background:#555;
+                    position:absolute;top:2px;left:2px;
+                    transition:all 0.25s cubic-bezier(0.4,0,0.2,1);"></div>
+      </div>
+      <span class="text-neutral-400 text-sm">
+        Include Bar <span class="text-white font-medium">(45 lb)</span>
+      </span>
+    </label>
+
+    <!-- Done button -->
+    <button onclick="confirmPlateSelector()"
+            class="w-full max-w-xs py-5 rounded-full bg-white text-black font-bold text-sm tracking-[0.3em] uppercase
+                   active:scale-95 transition-transform duration-150 cursor-pointer border-none
+                   shadow-[0_0_40px_rgba(255,255,255,0.12)]">
+      DONE
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     APP SCRIPT
+════════════════════════════════════════════════ -->
+<script>
+// ──────────────────────────────────────────────
+// CONSTANTS
+// ──────────────────────────────────────────────
+const STORAGE_KEY = 'workout_tracker_data';
+
+const EXERCISE_DB = [
+  // ── PUSH — Chest ─────────────────────────────
+  { name: 'Barbell Bench Press',         cat: 'Push', eq: 'Barbell',     muscle: 'Chest',      bar: true  },
+  { name: 'Incline Barbell Bench Press', cat: 'Push', eq: 'Barbell',     muscle: 'Chest',      bar: true  },
+  { name: 'Dumbbell Bench Press',        cat: 'Push', eq: 'Dumbbell',    muscle: 'Chest',      bar: false },
+  { name: 'Incline Dumbbell Press',      cat: 'Push', eq: 'Dumbbell',    muscle: 'Chest',      bar: false },
+  { name: 'Chest Fly (Machine)',         cat: 'Push', eq: 'Machine',     muscle: 'Chest',      bar: false },
+  { name: 'Cable Fly',                   cat: 'Push', eq: 'Cable',       muscle: 'Chest',      bar: false },
+  { name: 'Push-Up',                     cat: 'Push', eq: 'Bodyweight',  muscle: 'Chest',      bar: false },
+  // ── PUSH — Shoulders ─────────────────────────
+  { name: 'Shoulder Press (Barbell)',    cat: 'Push', eq: 'Barbell',     muscle: 'Shoulders',  bar: true  },
+  { name: 'Shoulder Press (Dumbbell)',   cat: 'Push', eq: 'Dumbbell',    muscle: 'Shoulders',  bar: false },
+  { name: 'Arnold Press',               cat: 'Push', eq: 'Dumbbell',    muscle: 'Shoulders',  bar: false },
+  { name: 'Lateral Raise',              cat: 'Push', eq: 'Dumbbell',    muscle: 'Shoulders',  bar: false },
+  { name: 'Cable Lateral Raise',        cat: 'Push', eq: 'Cable',       muscle: 'Shoulders',  bar: false },
+  { name: 'Front Raise',                cat: 'Push', eq: 'Dumbbell',    muscle: 'Shoulders',  bar: false },
+  { name: 'Rear Delt Fly',              cat: 'Push', eq: 'Dumbbell',    muscle: 'Shoulders',  bar: false },
+  // ── PUSH — Triceps ───────────────────────────
+  { name: 'Tricep Pushdown',            cat: 'Push', eq: 'Cable',       muscle: 'Triceps',    bar: false },
+  { name: 'Overhead Tricep Extension',  cat: 'Push', eq: 'Dumbbell',    muscle: 'Triceps',    bar: false },
+  { name: 'Skullcrusher',               cat: 'Push', eq: 'Barbell',     muscle: 'Triceps',    bar: true  },
+  { name: 'Dips',                       cat: 'Push', eq: 'Bodyweight',  muscle: 'Triceps',    bar: false },
+  // ── PULL — Back ──────────────────────────────
+  { name: 'Deadlift',                   cat: 'Pull', eq: 'Barbell',     muscle: 'Back',       bar: true  },
+  { name: 'Barbell Row',                cat: 'Pull', eq: 'Barbell',     muscle: 'Back',       bar: true  },
+  { name: 'Dumbbell Row',               cat: 'Pull', eq: 'Dumbbell',    muscle: 'Back',       bar: false },
+  { name: 'Seated Cable Row',           cat: 'Pull', eq: 'Cable',       muscle: 'Back',       bar: false },
+  { name: 'Lat Pulldown',               cat: 'Pull', eq: 'Cable',       muscle: 'Back',       bar: false },
+  { name: 'Pull-Up',                    cat: 'Pull', eq: 'Bodyweight',  muscle: 'Back',       bar: false },
+  { name: 'Chin-Up',                    cat: 'Pull', eq: 'Bodyweight',  muscle: 'Back',       bar: false },
+  { name: 'T-Bar Row',                  cat: 'Pull', eq: 'Machine',     muscle: 'Back',       bar: true  },
+  // ── PULL — Shoulders / Traps ─────────────────
+  { name: 'Face Pull',                  cat: 'Pull', eq: 'Cable',       muscle: 'Shoulders',  bar: false },
+  { name: 'Shrugs (Barbell)',           cat: 'Pull', eq: 'Barbell',     muscle: 'Traps',      bar: true  },
+  { name: 'Shrugs (Dumbbell)',          cat: 'Pull', eq: 'Dumbbell',    muscle: 'Traps',      bar: false },
+  // ── PULL — Biceps ────────────────────────────
+  { name: 'Barbell Curl',               cat: 'Pull', eq: 'Barbell',     muscle: 'Biceps',     bar: true  },
+  { name: 'Dumbbell Curl',              cat: 'Pull', eq: 'Dumbbell',    muscle: 'Biceps',     bar: false },
+  { name: 'Hammer Curl',                cat: 'Pull', eq: 'Dumbbell',    muscle: 'Biceps',     bar: false },
+  { name: 'Preacher Curl',              cat: 'Pull', eq: 'Machine',     muscle: 'Biceps',     bar: false },
+  { name: 'Cable Curl',                 cat: 'Pull', eq: 'Cable',       muscle: 'Biceps',     bar: false },
+  // ── LEGS ─────────────────────────────────────
+  { name: 'Back Squat',                 cat: 'Legs', eq: 'Barbell',     muscle: 'Legs',       bar: true  },
+  { name: 'Front Squat',                cat: 'Legs', eq: 'Barbell',     muscle: 'Legs',       bar: true  },
+  { name: 'Leg Press',                  cat: 'Legs', eq: 'Machine',     muscle: 'Legs',       bar: false },
+  { name: 'Walking Lunges',             cat: 'Legs', eq: 'Dumbbell',    muscle: 'Legs',       bar: false },
+  { name: 'Bulgarian Split Squat',      cat: 'Legs', eq: 'Dumbbell',    muscle: 'Legs',       bar: false },
+  { name: 'Step-Up',                    cat: 'Legs', eq: 'Dumbbell',    muscle: 'Legs',       bar: false },
+  { name: 'Leg Extension',              cat: 'Legs', eq: 'Machine',     muscle: 'Quads',      bar: false },
+  { name: 'Hamstring Curl',             cat: 'Legs', eq: 'Machine',     muscle: 'Hamstrings', bar: false },
+  { name: 'Romanian Deadlift',          cat: 'Legs', eq: 'Barbell',     muscle: 'Hamstrings', bar: true  },
+  { name: 'Calf Raise (Standing)',      cat: 'Legs', eq: 'Machine',     muscle: 'Calves',     bar: false },
+  { name: 'Calf Raise (Seated)',        cat: 'Legs', eq: 'Machine',     muscle: 'Calves',     bar: false },
+  { name: 'Hip Thrust',                 cat: 'Legs', eq: 'Barbell',     muscle: 'Glutes',     bar: true  },
+  { name: 'Glute Bridge',               cat: 'Legs', eq: 'Bodyweight',  muscle: 'Glutes',     bar: false },
+  // ── CORE ─────────────────────────────────────
+  { name: 'Plank',                      cat: 'Core', eq: 'Bodyweight',  muscle: 'Core',       bar: false },
+  { name: 'Crunch',                     cat: 'Core', eq: 'Bodyweight',  muscle: 'Core',       bar: false },
+  { name: 'Leg Raise',                  cat: 'Core', eq: 'Bodyweight',  muscle: 'Core',       bar: false },
+  { name: 'Hanging Leg Raise',          cat: 'Core', eq: 'Bodyweight',  muscle: 'Core',       bar: false },
+  { name: 'Cable Crunch',               cat: 'Core', eq: 'Cable',       muscle: 'Core',       bar: false },
+  { name: 'Russian Twist',              cat: 'Core', eq: 'Bodyweight',  muscle: 'Core',       bar: false },
+  { name: 'Ab Wheel Rollout',           cat: 'Core', eq: 'Equipment',   muscle: 'Core',       bar: false },
+  // ── CARDIO ───────────────────────────────────
+  { name: 'Treadmill Run',              cat: 'Cardio', eq: 'Machine',   muscle: 'Cardio',     bar: false },
+  { name: 'Cycling',                    cat: 'Cardio', eq: 'Machine',   muscle: 'Cardio',     bar: false },
+  { name: 'Rowing',                     cat: 'Cardio', eq: 'Machine',   muscle: 'Cardio',     bar: false },
+  { name: 'Stair Climber',              cat: 'Cardio', eq: 'Machine',   muscle: 'Cardio',     bar: false },
+];
+
+// Derived lookups (keep legacy names for backward compat)
+const ALL_EXERCISES     = EXERCISE_DB.map(e => e.name);
+const EXERCISE_EQUIPMENT = Object.fromEntries(EXERCISE_DB.map(e => [e.name, e.eq]));
+const BARBELL_EXERCISES  = new Set(EXERCISE_DB.filter(e => e.bar).map(e => e.name));
+
+// Muscle group order for picker
+const MUSCLE_ORDER = [
+  'Chest','Shoulders','Triceps',          // Push
+  'Back','Traps','Biceps',               // Pull
+  'Legs','Quads','Hamstrings','Calves','Glutes', // Legs
+  'Core','Cardio',
+];
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DAYS_LONG  = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DAYS_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAYS_LETTER = ['M','T','W','T','F','S','S']; // Monday-first
+
+
+// Plate selector state
+const PLATES = [
+  { weight: 45,  color: '#ef4444' },
+  { weight: 35,  color: '#3b82f6' },
+  { weight: 25,  color: '#f97316' },
+  { weight: 10,  color: '#22c55e' },
+  { weight: 5,   color: '#eab308' },
+  { weight: 2.5, color: '#9ca3af' },
+];
+let plateSelector = {
+  exIdx: 0, setIdx: 0,
+  counts: {},
+  includeBar: true,
+};
+
+// ──────────────────────────────────────────────
+// STATE
+// ──────────────────────────────────────────────
+let appData = { user: { name: 'Athlete', split: 'Hypertrophy' }, workouts: [] };
+let session  = { type: null, exercises: [], startTime: null };
+let currentView  = 'home';
+let historyFilter = 'ALL';
+
+// ──────────────────────────────────────────────
+// PERSISTENCE
+// ──────────────────────────────────────────────
+function loadData() {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    if (s) {
+      const parsed = JSON.parse(s);
+      appData = {
+        user: parsed.user || { name: 'Athlete', split: 'Hypertrophy' },
+        workouts: parsed.workouts || []
+      };
+    }
+  } catch(e) { /* fresh start */ }
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+}
+
+// ──────────────────────────────────────────────
+// VIEW NAVIGATION
+// ──────────────────────────────────────────────
+function showView(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+
+  const nav = document.getElementById('bottom-nav');
+  nav.style.display = (view === 'session') ? 'none' : 'flex';
+
+  // Update nav button states
+  ['home','workouts','profile'].forEach(v => {
+    const btn  = document.getElementById('nav-' + v);
+    if (!btn) return;
+    const icon = btn.querySelector('.material-symbols-outlined');
+    const isActive = v === view;
+    btn.classList.toggle('nav-active', isActive);
+    btn.classList.toggle('text-white', isActive);
+    btn.classList.toggle('text-neutral-600', !isActive);
+    icon.style.fontVariationSettings = isActive
+      ? "'FILL' 1, 'wght' 200, 'GRAD' 0, 'opsz' 24"
+      : "'FILL' 0, 'wght' 200, 'GRAD' 0, 'opsz' 24";
+  });
+
+  currentView = view;
+  if (view === 'home')     renderHome();
+  if (view === 'workouts') renderWorkouts();
+  if (view === 'profile')  renderProfile();
+}
+
+// ──────────────────────────────────────────────
+// HOME
+// ──────────────────────────────────────────────
+function renderHome() {
+  const total = appData.workouts.length;
+  document.getElementById('home-bg-number').textContent = String(total).padStart(2,'0');
+  document.getElementById('home-avatar-initial').textContent = appData.user.name[0].toUpperCase();
+  document.getElementById('home-split-label').textContent = 'Current Split: ' + appData.user.split;
+}
+
+// ──────────────────────────────────────────────
+// SESSION
+// ──────────────────────────────────────────────
+function startSession(type) {
+  session = { type, exercises: [], startTime: new Date().toISOString() };
+  const typeLabel = { PUSH: 'Push Day', PULL: 'Pull Day', LEGS: 'Leg Day' }[type] || type;
+  document.getElementById('session-type-label').textContent = typeLabel;
+  document.getElementById('session-avatar-initial').textContent = appData.user.name[0].toUpperCase();
+  const now = new Date();
+  document.getElementById('session-date-label').textContent =
+    `${DAYS_LONG[now.getDay()]} · ${MONTHS[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+  renderExerciseList();
+  showView('session');
+}
+
+function exitSession() {
+  if (session.exercises.length > 0) {
+    if (!confirm('Exit without saving? Your session will be lost.')) return;
+  }
+  showView('home');
+}
+
+function renderExerciseList() {
+  const container = document.getElementById('exercise-list');
+  container.innerHTML = '';
+
+  if (session.exercises.length === 0) {
+    container.innerHTML = `
+      <div class="flex flex-col items-center py-20 text-center">
+        <span class="material-symbols-outlined text-neutral-800 mb-3" style="font-size:44px;">fitness_center</span>
+        <p class="text-neutral-600 text-xs uppercase tracking-[0.25em]">No exercises yet</p>
+        <p class="text-neutral-800 text-xs mt-1">Tap Add Exercise below</p>
+      </div>`;
+    return;
+  }
+
+  session.exercises.forEach((ex, exIdx) => {
+    const equipment = EXERCISE_EQUIPMENT[ex.name] || 'Barbell';
+
+    const rowsHTML = ex.sets.map((set, sIdx) => {
+      const wVal = set.weight !== '' && set.weight !== null ? set.weight : '';
+      const rVal = set.reps   !== '' && set.reps   !== null ? set.reps   : '';
+      return `
+        <tr>
+          <td class="py-4 text-neutral-500 font-light text-sm w-8">${sIdx + 1}</td>
+          <td class="py-4">
+            <input type="number" value="${rVal}" placeholder="—" min="0"
+                   style="background:transparent;border:none;outline:none;box-shadow:none;color:white;font-size:14px;font-weight:300;width:48px;font-family:'Inter',sans-serif;padding:0;appearance:textfield;-moz-appearance:textfield;"
+                   onchange="updateSet(${exIdx},${sIdx},'reps',this.value)"/>
+          </td>
+          <td class="py-4 text-right">
+            <button class="weight-pill ${wVal ? 'has-weight' : ''}"
+                    onclick="openPlateSelector(${exIdx},${sIdx})">
+              ${wVal || '—'}
+            </button>
+          </td>
+          <td class="py-4 pl-3 w-6">
+            <button onclick="removeSet(${exIdx},${sIdx})"
+                    style="background:transparent;border:none;cursor:pointer;padding:2px;"
+                    class="text-neutral-700 hover:text-red-500 transition-colors">
+              <span class="material-symbols-outlined" style="font-size:14px;">close</span>
+            </button>
+          </td>
+        </tr>`;
+    }).join('');
+
+    const section = document.createElement('section');
+    section.className = 'w-full';
+    section.innerHTML = `
+      <div class="flex justify-between items-start mb-6">
+        <h2 class="text-xl font-light tracking-tight">${ex.name}</h2>
+        <div class="flex items-center gap-3 mt-1">
+          <span style="font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#666;">${equipment}</span>
+          <button onclick="removeExercise(${exIdx})"
+                  style="background:transparent;border:none;cursor:pointer;padding:2px;"
+                  class="text-neutral-700 hover:text-red-500 transition-colors">
+            <span class="material-symbols-outlined" style="font-size:16px;">delete_outline</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="w-full overflow-hidden">
+        <table class="w-full text-left ex-table">
+          <thead>
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+              <th class="pb-4 font-normal w-8" style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#444;">Set</th>
+              <th class="pb-4 font-normal" style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#444;">Reps</th>
+              <th class="pb-4 font-normal text-right" style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#444;">Weight</th>
+              <th class="pb-4 w-6"></th>
+            </tr>
+          </thead>
+          <tbody>${rowsHTML}</tbody>
+        </table>
+      </div>
+
+      <button onclick="addSet(${exIdx})"
+              style="background:transparent;border:none;cursor:pointer;margin-top:16px;padding:6px 0;"
+              class="flex items-center gap-1.5 text-neutral-600 hover:text-white transition-colors duration-200">
+        <span class="material-symbols-outlined" style="font-size:15px;">add</span>
+        <span style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;">Add Set</span>
+      </button>
+    `;
+
+    container.appendChild(section);
+  });
+}
+
+function addSet(exIdx) {
+  const sets = session.exercises[exIdx].sets;
+  const last = sets[sets.length - 1];
+  sets.push({ weight: last ? last.weight : '', reps: last ? last.reps : '' });
+  renderExerciseList();
+}
+
+function removeSet(exIdx, sIdx) {
+  const sets = session.exercises[exIdx].sets;
+  if (sets.length === 1) {
+    sets[0] = { weight: '', reps: '' };
+  } else {
+    sets.splice(sIdx, 1);
+  }
+  renderExerciseList();
+}
+
+function removeExercise(exIdx) {
+  session.exercises.splice(exIdx, 1);
+  renderExerciseList();
+}
+
+function updateSet(exIdx, sIdx, field, value) {
+  const n = parseFloat(value);
+  session.exercises[exIdx].sets[sIdx][field] = isNaN(n) ? '' : n;
+}
+
+function finishWorkout() {
+  const exercises = session.exercises
+    .map(ex => ({
+      name: ex.name,
+      sets: ex.sets.filter(s => s.weight !== '' || s.reps !== '')
+    }))
+    .filter(ex => ex.sets.length > 0);
+
+  if (exercises.length === 0) {
+    if (confirm('No data logged. Exit without saving?')) showView('home');
+    return;
+  }
+
+  appData.workouts.unshift({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+    type: session.type,
+    date: session.startTime,
+    exercises
+  });
+
+  saveData();
+  showView('home');
+}
+
+// ──────────────────────────────────────────────
+// PLATE SELECTOR
+// ──────────────────────────────────────────────
+function openPlateSelector(exIdx, setIdx) {
+  const ex  = session.exercises[exIdx];
+  const set = ex.sets[setIdx];
+
+  plateSelector.exIdx      = exIdx;
+  plateSelector.setIdx     = setIdx;
+  plateSelector.includeBar = BARBELL_EXERCISES.has(ex.name);
+  plateSelector.counts     = {};
+  PLATES.forEach(p => { plateSelector.counts[p.weight] = 0; });
+
+  // Pre-fill plates from existing weight
+  if (set.weight > 0) decomposeWeight(set.weight);
+
+  document.getElementById('plate-context-label').textContent =
+    `${ex.name} · Set ${setIdx + 1}`;
+
+  updateBarToggleUI();
+  renderPlateGrid();
+  updatePlateTotal();
+
+  document.getElementById('plate-overlay').classList.add('open');
+  document.getElementById('plate-modal').classList.add('open');
+}
+
+function decomposeWeight(totalLbs) {
+  let remaining = totalLbs - (plateSelector.includeBar ? 45 : 0);
+  if (remaining <= 0) return;
+  remaining = remaining / 2; // per side
+
+  [45, 35, 25, 10, 5, 2.5].forEach(pw => {
+    const count = Math.floor(remaining / pw + 0.01); // tiny epsilon for floats
+    if (count > 0) {
+      plateSelector.counts[pw] = count;
+      remaining -= count * pw;
+      remaining = Math.round(remaining * 10) / 10;
+    }
+  });
+}
+
+function closePlateSelector() {
+  document.getElementById('plate-overlay').classList.remove('open');
+  document.getElementById('plate-modal').classList.remove('open');
+}
+
+function renderPlateGrid() {
+  const grid = document.getElementById('plate-grid');
+  grid.innerHTML = '';
+
+  PLATES.forEach(p => {
+    const count  = plateSelector.counts[p.weight] || 0;
+    const filled = count > 0;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'flex flex-col items-center';
+    wrap.style.width = '68px';
+
+    // Circle
+    const circle = document.createElement('button');
+    circle.className = 'plate-circle' + (filled ? ' filled' : '');
+    circle.style.borderColor = p.color;
+    circle.style.background  = filled ? p.color : 'transparent';
+    circle.style.color       = filled ? '#fff'   : p.color;
+    circle.textContent = p.weight % 1 === 0 ? p.weight : p.weight.toFixed(1);
+    circle.onclick = () => incPlate(p.weight);
+
+    // Counter row
+    const counter = document.createElement('div');
+    counter.className = 'plate-counter';
+
+    if (count > 0) {
+      const dec = document.createElement('button');
+      dec.className   = 'plate-counter-btn';
+      dec.textContent = '−';
+      dec.onclick     = (e) => { e.stopPropagation(); decPlate(p.weight); };
+
+      const num = document.createElement('span');
+      num.className   = 'plate-counter-num';
+      num.textContent = count;
+
+      const inc = document.createElement('button');
+      inc.className   = 'plate-counter-btn';
+      inc.textContent = '+';
+      inc.onclick     = (e) => { e.stopPropagation(); incPlate(p.weight); };
+
+      counter.appendChild(dec);
+      counter.appendChild(num);
+      counter.appendChild(inc);
+    }
+
+    wrap.appendChild(circle);
+    wrap.appendChild(counter);
+    grid.appendChild(wrap);
+  });
+}
+
+function vibrate(pattern) {
+  if (navigator.vibrate) navigator.vibrate(pattern);
+}
+
+function incPlate(weight) {
+  plateSelector.counts[weight] = (plateSelector.counts[weight] || 0) + 1;
+  vibrate(10);
+  renderPlateGrid();
+  updatePlateTotal();
+}
+
+function decPlate(weight) {
+  const prev = plateSelector.counts[weight] || 0;
+  plateSelector.counts[weight] = Math.max(0, prev - 1);
+  if (prev > 0) vibrate(10);
+  renderPlateGrid();
+  updatePlateTotal();
+}
+
+function updatePlateTotal() {
+  let total = plateSelector.includeBar ? 45 : 0;
+  PLATES.forEach(p => {
+    total += (plateSelector.counts[p.weight] || 0) * p.weight * 2;
+  });
+  total = Math.round(total * 10) / 10;
+  const el = document.getElementById('plate-total');
+  el.textContent = total % 1 === 0 ? total : total.toFixed(1);
+}
+
+function toggleBar() {
+  plateSelector.includeBar = !plateSelector.includeBar;
+  updateBarToggleUI();
+  updatePlateTotal();
+}
+
+function updateBarToggleUI() {
+  const track = document.getElementById('bar-toggle-track');
+  const thumb = document.getElementById('bar-toggle-thumb');
+  if (plateSelector.includeBar) {
+    track.style.background   = 'white';
+    track.style.borderColor  = 'white';
+    thumb.style.background   = 'black';
+    thumb.style.left         = '22px';
+  } else {
+    track.style.background   = 'transparent';
+    track.style.borderColor  = '#555';
+    thumb.style.background   = '#555';
+    thumb.style.left         = '2px';
+  }
+}
+
+function confirmPlateSelector() {
+  let total = plateSelector.includeBar ? 45 : 0;
+  PLATES.forEach(p => {
+    total += (plateSelector.counts[p.weight] || 0) * p.weight * 2;
+  });
+  total = Math.round(total * 10) / 10;
+
+  session.exercises[plateSelector.exIdx].sets[plateSelector.setIdx].weight = total || '';
+  closePlateSelector();
+  renderExerciseList();
+}
+
+// ──────────────────────────────────────────────
+// EXERCISE SHEET
+// ──────────────────────────────────────────────
+function openExerciseSheet() {
+  document.getElementById('exercise-overlay').classList.add('open');
+  document.getElementById('exercise-sheet').classList.add('open');
+  document.getElementById('exercise-search').value = '';
+  renderExercisePicker(ALL_EXERCISES);
+  setTimeout(() => document.getElementById('exercise-search').focus(), 320);
+}
+
+function closeExerciseSheet() {
+  document.getElementById('exercise-overlay').classList.remove('open');
+  document.getElementById('exercise-sheet').classList.remove('open');
+}
+
+function renderExercisePicker(names) {
+  const container = document.getElementById('exercise-picker-list');
+  container.innerHTML = '';
+
+  if (!names.length) {
+    container.innerHTML = '<p class="text-neutral-600 text-xs text-center py-10">No exercises found</p>';
+    return;
+  }
+
+  // Group by muscle, preserving MUSCLE_ORDER
+  const groups = {};
+  MUSCLE_ORDER.forEach(m => { groups[m] = []; });
+
+  names.forEach(name => {
+    const entry = EXERCISE_DB.find(e => e.name === name);
+    if (!entry) return;
+    const m = entry.muscle;
+    if (!groups[m]) groups[m] = [];
+    groups[m].push(entry);
+  });
+
+  MUSCLE_ORDER.forEach(muscle => {
+    const entries = groups[muscle];
+    if (!entries || !entries.length) return;
+
+    const header = document.createElement('p');
+    header.style.cssText = 'font-size:9px;letter-spacing:0.3em;color:#444;text-transform:uppercase;padding:14px 8px 4px;';
+    header.textContent = muscle;
+    container.appendChild(header);
+
+    entries.forEach(entry => {
+      const row = document.createElement('button');
+      row.className = 'w-full text-left px-4 py-3 rounded-xl hover:bg-[#1a1a1a] transition-colors cursor-pointer bg-transparent border-none flex items-center justify-between gap-3';
+      row.innerHTML = `
+        <span class="text-white text-sm">${entry.name}</span>
+        <span style="font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:#444;white-space:nowrap;">${entry.eq}</span>
+      `;
+      row.onclick = () => { addExercise(entry.name); closeExerciseSheet(); };
+      container.appendChild(row);
+    });
+  });
+}
+
+function filterExercises() {
+  const q = document.getElementById('exercise-search').value.toLowerCase().trim();
+  const names = q
+    ? EXERCISE_DB.filter(e =>
+        e.name.toLowerCase().includes(q) ||
+        e.muscle.toLowerCase().includes(q) ||
+        e.eq.toLowerCase().includes(q)
+      ).map(e => e.name)
+    : ALL_EXERCISES;
+  renderExercisePicker(names);
+}
+
+function addExercise(name) {
+  // Auto-fill weight & reps from the last logged session containing this exercise
+  const lastSet = getLastLoggedSet(name);
+  const firstSet = lastSet
+    ? { weight: lastSet.weight, reps: lastSet.reps }
+    : { weight: '', reps: '' };
+  session.exercises.push({ name, sets: [firstSet] });
+  renderExerciseList();
+}
+
+function getLastLoggedSet(name) {
+  for (const workout of appData.workouts) {
+    const ex = workout.exercises.find(e => e.name === name);
+    if (ex && ex.sets.length > 0) {
+      // Return the last set of that exercise (usually the working set)
+      return ex.sets[ex.sets.length - 1];
+    }
+  }
+  return null;
+}
+
+// ──────────────────────────────────────────────
+// WORKOUTS HISTORY
+// ──────────────────────────────────────────────
+function renderWorkouts() {
+  renderCalendarStrip();
+  renderHistoryList();
+}
+
+function renderCalendarStrip() {
+  const strip = document.getElementById('calendar-strip');
+  strip.innerHTML = '';
+  const today = new Date();
+  const dow = today.getDay(); // 0=Sun
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - ((dow + 6) % 7));
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const isToday = d.toDateString() === today.toDateString();
+    const hasWorkout = appData.workouts.some(w => new Date(w.date).toDateString() === d.toDateString());
+
+    const btn = document.createElement('div');
+    btn.className = 'flex flex-col items-center gap-1 flex-1 py-2 px-1 rounded-xl';
+    if (isToday) {
+      btn.style.background = 'white';
+    }
+
+    btn.innerHTML = `
+      <span style="font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:${isToday ? '#000' : '#555'};">${DAYS_LETTER[i]}</span>
+      <span style="font-size:14px;font-weight:700;color:${isToday ? '#000' : '#fff'};">${d.getDate()}</span>
+      <span style="width:4px;height:4px;border-radius:50%;background:${hasWorkout ? (isToday ? '#000' : '#fff') : 'transparent'};display:block;"></span>
+    `;
+    strip.appendChild(btn);
+  }
+}
+
+function setFilter(f) {
+  historyFilter = f;
+  document.querySelectorAll('.filter-pill').forEach(btn => {
+    const active = btn.id === 'filter-' + f;
+    btn.classList.toggle('filter-active',   active);
+    btn.classList.toggle('filter-inactive', !active);
+  });
+  renderHistoryList();
+}
+
+function renderHistoryList() {
+  const container = document.getElementById('workout-history-list');
+
+  const list = historyFilter === 'ALL'
+    ? appData.workouts
+    : appData.workouts.filter(w => w.type === historyFilter);
+
+  if (list.length === 0) {
+    container.innerHTML = `
+      <div class="flex flex-col items-center justify-center py-24 text-center">
+        <span class="material-symbols-outlined text-neutral-800 mb-4" style="font-size:48px;">fitness_center</span>
+        <p class="text-neutral-500 text-xs uppercase tracking-[0.25em] mb-2">No workouts yet</p>
+        <p class="text-neutral-700 text-xs">Start your first session from Home</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+
+  list.forEach(workout => {
+    const date = new Date(workout.date);
+    const dateStr = `${DAYS_SHORT[date.getDay()]}, ${MONTHS[date.getMonth()]} ${date.getDate()}`;
+    const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const totalSets = workout.exercises.reduce((s, ex) => s + ex.sets.length, 0);
+    const exNames = workout.exercises.map(e => e.name);
+    const preview = exNames.slice(0,3).join(', ') + (exNames.length > 3 ? ` +${exNames.length-3}` : '');
+
+    const detailsHTML = workout.exercises.map(ex => `
+      <div class="mt-3">
+        <p class="text-white text-xs font-bold tracking-wider mb-1">${ex.name}</p>
+        ${ex.sets.map((s,i) => `
+          <p class="text-neutral-600 text-xs leading-5">
+            Set ${i+1}
+            <span class="text-neutral-400">${s.weight || '—'} kg × ${s.reps || '—'} reps</span>
+          </p>`).join('')}
+      </div>`).join('');
+
+    const card = document.createElement('div');
+    card.className = 'bg-[#0d0d0d] border border-[#1a1a1a] rounded-[1rem] p-4 cursor-pointer';
+    card.setAttribute('data-expanded','false');
+    card.innerHTML = `
+      <div class="flex items-start gap-3" onclick="toggleCard(this.closest('[data-expanded]'))">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+            <span class="border border-white text-white text-[9px] font-bold tracking-[0.2em]
+                         px-3 py-0.5 rounded-full flex-shrink-0">${workout.type}</span>
+            <span class="text-neutral-600 text-[10px]">${dateStr} · ${timeStr}</span>
+          </div>
+          <p class="text-neutral-500 text-xs">${workout.exercises.length} exercise${workout.exercises.length!==1?'s':''} · ${totalSets} set${totalSets!==1?'s':''}</p>
+          <p class="text-neutral-700 text-xs mt-0.5 truncate">${preview}</p>
+        </div>
+        <span class="material-symbols-outlined text-neutral-700 flex-shrink-0 mt-0.5" style="font-size:18px;">expand_more</span>
+      </div>
+      <div class="workout-details border-t border-[#1a1a1a] mt-3 pt-2">
+        ${detailsHTML}
+      </div>`;
+
+    container.appendChild(card);
+  });
+}
+
+function toggleCard(card) {
+  const details  = card.querySelector('.workout-details');
+  const icon     = card.querySelector('.material-symbols-outlined');
+  const expanded = card.getAttribute('data-expanded') === 'true';
+  details.classList.toggle('expanded', !expanded);
+  icon.textContent = expanded ? 'expand_more' : 'expand_less';
+  card.setAttribute('data-expanded', String(!expanded));
+}
+
+// ──────────────────────────────────────────────
+// PROFILE
+// ──────────────────────────────────────────────
+function renderProfile() {
+  const { name, split } = appData.user;
+  document.getElementById('profile-initial').textContent      = name[0].toUpperCase();
+  document.getElementById('profile-name-display').textContent = name.toUpperCase();
+  document.getElementById('profile-split').textContent        = split;
+  document.getElementById('home-avatar-initial').textContent  = name[0].toUpperCase();
+
+  document.getElementById('stat-total').textContent  = appData.workouts.length;
+  document.getElementById('stat-streak').textContent = computeStreak();
+  document.getElementById('stat-week').textContent   = computeThisWeek();
+
+  const best = computeBestLift();
+  document.getElementById('stat-best-weight').textContent   = best ? best.weight + 'kg' : '—';
+  document.getElementById('stat-best-exercise').textContent = best ? best.exercise : 'no data';
+
+  renderPRs();
+}
+
+function computeStreak() {
+  if (!appData.workouts.length) return 0;
+  const dates = [...new Set(appData.workouts.map(w => new Date(w.date).toDateString()))]
+    .sort((a,b) => new Date(b) - new Date(a));
+  const today = new Date().toDateString();
+  const yest  = new Date(Date.now() - 864e5).toDateString();
+  if (dates[0] !== today && dates[0] !== yest) return 0;
+  let streak = 1;
+  for (let i = 1; i < dates.length; i++) {
+    const diff = (new Date(dates[i-1]) - new Date(dates[i])) / 864e5;
+    if (Math.round(diff) <= 1) streak++;
+    else break;
+  }
+  return streak;
+}
+
+function computeThisWeek() {
+  const now = new Date();
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  monday.setHours(0,0,0,0);
+  return appData.workouts.filter(w => new Date(w.date) >= monday).length;
+}
+
+function computeBestLift() {
+  let best = null;
+  appData.workouts.forEach(w =>
+    w.exercises.forEach(ex =>
+      ex.sets.forEach(s => {
+        if (s.weight > 0 && (!best || s.weight > best.weight))
+          best = { weight: s.weight, exercise: ex.name };
+      })
+    )
+  );
+  return best;
+}
+
+function computePRs() {
+  const prs = {};
+  appData.workouts.forEach(w =>
+    w.exercises.forEach(ex => {
+      const max = Math.max(...ex.sets.map(s => parseFloat(s.weight) || 0));
+      if (max > 0 && (!prs[ex.name] || max > prs[ex.name])) prs[ex.name] = max;
+    })
+  );
+  return Object.entries(prs).sort((a,b) => b[1] - a[1]);
+}
+
+function renderPRs() {
+  const prs = computePRs();
+  const container = document.getElementById('pr-list');
+
+  if (!prs.length) {
+    container.innerHTML = '<p class="text-neutral-700 text-xs text-center py-6">No records yet. Start lifting!</p>';
+    return;
+  }
+
+  container.innerHTML = prs.map(([name, weight]) => `
+    <div class="flex items-center justify-between py-3 border-b border-[#111]">
+      <span class="text-sm text-neutral-300">${name}</span>
+      <span class="text-sm font-bold text-white">${weight} kg</span>
+    </div>`).join('');
+}
+
+// ──────────────────────────────────────────────
+// PROFILE ACTIONS
+// ──────────────────────────────────────────────
+function editName() {
+  document.getElementById('profile-name-display').classList.add('hidden');
+  const input = document.getElementById('profile-name-input');
+  input.classList.remove('hidden');
+  input.value = appData.user.name;
+  input.focus();
+  input.select();
+}
+
+function saveName() {
+  const input = document.getElementById('profile-name-input');
+  const name  = input.value.trim() || 'Athlete';
+  appData.user.name = name;
+  saveData();
+  document.getElementById('profile-name-display').textContent = name.toUpperCase();
+  document.getElementById('profile-name-display').classList.remove('hidden');
+  input.classList.add('hidden');
+  document.getElementById('profile-initial').textContent = name[0].toUpperCase();
+  document.getElementById('home-avatar-initial').textContent = name[0].toUpperCase();
+}
+
+function openSplitSheet() {
+  document.getElementById('split-overlay').classList.add('open');
+  document.getElementById('split-sheet').classList.add('open');
+}
+
+function closeSplitSheet() {
+  document.getElementById('split-overlay').classList.remove('open');
+  document.getElementById('split-sheet').classList.remove('open');
+}
+
+function setSplit(split) {
+  appData.user.split = split;
+  saveData();
+  document.getElementById('profile-split').textContent    = split;
+  document.getElementById('home-split-label').textContent = 'Current Split: ' + split;
+  closeSplitSheet();
+}
+
+function resetData() {
+  if (confirm('Delete ALL workout data permanently? This cannot be undone.')) {
+    appData = { user: { name: 'Athlete', split: 'Hypertrophy' }, workouts: [] };
+    saveData();
+    renderProfile();
+  }
+}
+
+// ──────────────────────────────────────────────
+// BOOT
+// ──────────────────────────────────────────────
+loadData();
+showView('home');
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js');
+}
+</script>
+</body>
+</html>
